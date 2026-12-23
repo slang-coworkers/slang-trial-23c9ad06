@@ -22882,6 +22882,38 @@ extension __SubpassImpl<T, 1>
     T SubpassLoad(int sample);
 }
 
+// A subpass input is a general resource descriptor, so a heap-indexed
+// `ResourceDescriptorHeap[i]` or a `DescriptorHandle<This>` must recover it the same
+// way it recovers a texture or buffer. The constructors below give every spelling of
+// that recovery; without them an assignment target sees only the untyped handle.
+__generic<T, let isMS : int>
+extension __SubpassImpl<T, isMS> : __IDynamicResourceCastable<__DynamicResourceKind.General>
+{
+    __intrinsic_op($(kIROp_CastDynamicResource))
+    __implicit_conversion($(kConversionCost_GenericParamUpcast))
+    __init(__DynamicResource res);
+
+    typealias Handle = DescriptorHandle<This>;
+
+    static const DescriptorKind kind = DescriptorKind.Texture;
+    static const DescriptorAccess descriptorAccess = DescriptorAccess.Read;
+
+    __implicit_conversion($(kConversionCost_ImplicitDereference))
+    [ForceInline]
+    __init(DescriptorHandle<This> bindless)
+    {
+        return getDescriptorFromHandle(bindless);
+    }
+
+    // Convert a `ResourceDescriptorHeap[i]` handle to this subpass input type.
+    __implicit_conversion($(kConversionCost_ImplicitDereference))
+    [ForceInline]
+    __init(UntypedResourceHandle h)
+    {
+        return getDescriptorFromHandle(DescriptorHandle<This>(uint2(__getUntypedResourceHandleIndex(h), 0)));
+    }
+}
+
 ///
 /// Shader Execution Reordering (SER)
 ///
